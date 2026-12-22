@@ -75,7 +75,7 @@ Multiple sub-optimizations:
 ### 4. Precomputed Edge Weights (1.5x amortized speedup)
 - **Problem**: Edge weights recomputed for every filter application
 - **Solution**: All edge weights computed once at filter creation
-- **Key insight**: Leading and trailing edges use same weights (different data traversal order)
+- **Key insight**: Leading and trailing edges use same weights (different data traversal order, and opposite sign for odd derivatives)
 
 ### 5. ILP-Optimized Convolution (1.2-1.3x speedup)
 - **Problem**: Serial dependency chains prevent parallel execution
@@ -182,6 +182,7 @@ The filter applies different strategies for three regions:
 1. **Leading edge** (first *n* points):
    - Uses asymmetric windows with shifted target points
    - Weights applied in reverse order to available data
+   - Result negated for odd derivatives, because reversing the data flips their sign
    - Ensures smooth transition to central region
 
 2. **Central region** (points *n* to *N-n-1*):
@@ -227,6 +228,7 @@ src/iterative/
 test/iterative/
 ├── test_savgol.c       # Batch filter tests
 ├── test_savgol_stream.c # Streaming tests
+├── test_savgol_export.c # Tests of the generated headers
 ├── test_savgol_main.c  # Benchmark
 └── CMakeLists.txt
 ```
@@ -237,6 +239,7 @@ test/iterative/
 mkdir build && cd build
 cmake ..
 make
+ctest --output-on-failure
 ```
 
 Optional: `-DUSE_PARALLEL_SAVGOL=ON` builds OpenMP-parallelized version.
